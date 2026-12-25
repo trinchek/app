@@ -31,6 +31,7 @@ mod provider_control;
 mod speech;
 mod speech_asr;
 mod speech_tts;
+mod web_research;
 
 pub use api::*;
 pub use library::*;
@@ -61,6 +62,7 @@ pub use provider_control::*;
 pub use speech::*;
 pub use speech_asr::*;
 pub use speech_tts::*;
+pub use web_research::*;
 
 use lettuce_types::ProviderAccountId;
 use serde::{Deserialize, Serialize};

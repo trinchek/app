@@ -10,6 +10,7 @@ pub mod conversations;
 pub mod developer;
 pub mod files;
 pub mod hugging_face;
+pub mod research;
 pub mod image;
 pub mod jobs;
 pub mod local_models;

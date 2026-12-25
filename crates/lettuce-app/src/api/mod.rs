@@ -29,6 +29,7 @@ pub use app::maintenance_jobs::storage_optimize;
 mod memory;
 pub(crate) mod models;
 mod speech;
+mod web_research;
 mod worker;
 
 #[cfg(test)]
@@ -280,3 +281,4 @@ pub use entity_files::{
     character_export, chat_export, chat_template_export, import_commit, import_preview,
     lorebook_export, model_export, persona_export, prompt_export,
 };
+pub use web_research::web_research;

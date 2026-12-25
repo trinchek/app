@@ -448,6 +448,7 @@ pub fn specta_builder<R: Runtime>() -> tauri_specta::Builder<R> {
             commands::ollama::ollama_models_list,
             commands::ollama::ollama_model_delete,
             commands::ollama::ollama_pull,
+            commands::research::web_research,
         ])
         .events(collect_events![AppEvent, OpenedFiles])
 }
