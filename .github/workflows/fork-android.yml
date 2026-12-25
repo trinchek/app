@@ -1,0 +1,123 @@
+name: Build fork Android APK
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/fork-android.yml'
+      - 'apps/ui/src/**'
+      - 'apps/ui/package.json'
+      - 'apps/ui/bun.lock'
+      - 'apps/tauri/src/**'
+      - 'apps/tauri/tauri.conf.json'
+      - 'apps/tauri/gen/android/**'
+      - 'crates/**'
+      - 'Cargo.toml'
+      - 'Cargo.lock'
+
+permissions:
+  contents: write
+
+concurrency:
+  group: fork-android-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  CARGO_TARGET_DIR: ${{ github.workspace }}/target
+  CARGO_BUILD_JOBS: '2'
+  CARGO_INCREMENTAL: '0'
+  CARGO_NET_GIT_FETCH_WITH_CLI: 'true'
+  CMAKE_BUILD_PARALLEL_LEVEL: '2'
+  GGML_NATIVE: 'OFF'
+  ANDROID_PLATFORM: android-30
+  NDK_VERSION: '29.0.14206865'
+  LETTUCE_UPDATE_REPOSITORY: ${{ github.repository }}
+  LETTUCE_ANDROID_APPLICATION_ID: dev.lettuceai.fork
+  APP_VERSION: 3.0.1-fork.1
+  APP_VERSION_CODE: '3101'
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 180
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@b843ebf9b913146b38da2eaa7aeddf76074ae1ad # v6.1.0
+        with:
+          distribution: temurin
+          java-version: '21'
+      - uses: android-actions/setup-android@be39fa834029ff78f1a44aa3bb0819b8fc2bd8fd # v4.0.4
+        with:
+          log-accepted-android-sdk-licenses: false
+          packages: platform-tools platforms;android-37.0 build-tools;37.0.0 ndk;29.0.14206865
+      - name: Configure Android native tools
+        run: |
+          df -h /
+          sudo rm -rf /usr/share/dotnet /opt/ghc
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends clang libclang-dev llvm-dev ninja-build pkg-config libssl-dev
+          {
+            echo "ANDROID_NDK_HOME=$ANDROID_HOME/ndk/$NDK_VERSION"
+            echo "ANDROID_NDK_ROOT=$ANDROID_HOME/ndk/$NDK_VERSION"
+            echo "NDK_HOME=$ANDROID_HOME/ndk/$NDK_VERSION"
+          } >> "$GITHUB_ENV"
+      - uses: ./.github/actions/setup-build
+        with:
+          targets: aarch64-linux-android
+          cache-key: android-fork
+          target-directory: ${{ env.CARGO_TARGET_DIR }}
+          cache: true
+          dev: true
+      - name: Prepare fork build identity
+        run: |
+          set -euo pipefail
+          sed -i 's/android:targetPackage="[^"]*"/android:targetPackage="dev.lettuceai.fork"/g' apps/tauri/gen/android/app/src/main/res/xml/shortcuts.xml
+          sed -i 's#<string name="app_name">[^<]*</string>#<string name="app_name">"LettuceAI Fork"</string>#; s#<string name="main_activity_title">[^<]*</string>#<string name="main_activity_title">"LettuceAI Fork"</string>#' apps/tauri/gen/android/app/src/main/res/values/strings.xml
+          node -e "const fs=require('node:fs'); fs.writeFileSync('.fork-release-config.json', JSON.stringify({version: process.env.APP_VERSION, bundle: {android: {versionCode: Number(process.env.APP_VERSION_CODE)}}}, null, 2) + '\n')"
+          cat .fork-release-config.json
+      - name: Configure fork signing
+        run: |
+          set -euo pipefail
+          password="$(openssl rand -hex 16)"
+          echo "::add-mask::$password"
+          keytool -genkeypair -noprompt -keystore "$RUNNER_TEMP/lettuce-fork.jks" -alias lettucefork -keyalg RSA -keysize 2048 -validity 10000 -storepass "$password" -keypass "$password" -dname "CN=LettuceAI Fork, O=trinchek, C=US"
+          printf 'keyAlias=lettucefork\npassword=%s\nstoreFile=%s\n' "$password" "$RUNNER_TEMP/lettuce-fork.jks" > apps/tauri/gen/android/keystore.properties
+          chmod 600 apps/tauri/gen/android/keystore.properties
+      - name: Build arm64 APK
+        run: bun run tauri android build --ci --config "$GITHUB_WORKSPACE/.fork-release-config.json" --apk --target aarch64 -- --locked
+      - name: Collect and verify APK
+        run: |
+          set -euo pipefail
+          mapfile -t apks < <(find apps/tauri/gen/android/app/build/outputs/apk -type f -name '*.apk' | sort)
+          ((${#apks[@]} >= 1))
+          tools="$ANDROID_HOME/build-tools/37.0.0"
+          mkdir -p dist-artifacts
+          for apk in "${apks[@]}"; do
+            echo "APK: $apk"
+            "$tools/apksigner" verify --verbose "$apk"
+            "$tools/aapt" dump badging "$apk" | grep -E '^(package:|application-label:)' || true
+            cp "$apk" "dist-artifacts/LettuceAI_Fork_${APP_VERSION}_$(basename "$apk")"
+          done
+          ls -la dist-artifacts
+      - name: Remove signing material
+        if: always()
+        run: rm -f apps/tauri/gen/android/keystore.properties "$RUNNER_TEMP/lettuce-fork.jks"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: fork-apk
+          path: dist-artifacts/
+          if-no-files-found: error
+          overwrite: true
+          retention-days: 14
+      - name: Publish fork APK release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: fork-apk-${{ github.run_number }}
+          TITLE: LettuceAI Fork APK #${{ github.run_number }}
+        run: |
+          set -euo pipefail
+          notes="Fork build of ${GITHUB_SHA}: quick prompt entry toggles, read-aloud replies with per-sentence TTS and autoplay. Installs as a separate app (dev.lettuceai.fork)."
+          gh release create "$TAG" dist-artifacts/*.apk --repo "$GITHUB_REPOSITORY" --prerelease --title "$TITLE" --notes "$notes"
