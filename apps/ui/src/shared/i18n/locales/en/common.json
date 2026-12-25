@@ -1,5 +1,10 @@
 {
-  "dateTime": { "hour": "Hour", "minute": "Minute", "separator": ":", "format24": "(24-hour format)" },
+  "dateTime": {
+    "hour": "Hour",
+    "minute": "Minute",
+    "separator": ":",
+    "format24": "(24-hour format)"
+  },
   "onnxModelsUnloaded": "Released idle models to free memory: {{models}}. They will load again when needed.",
   "app": {
     "name": "LettuceAI"
@@ -19,7 +24,8 @@
     "collapse": "Collapse",
     "collapseSidebar": "Collapse sidebar",
     "expandSidebar": "Expand sidebar",
-    "backToApp": "Back to app"
+    "backToApp": "Back to app",
+    "worlds": "Worlds"
   },
   "downloads": {
     "loading": "Loading downloads",

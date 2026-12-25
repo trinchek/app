@@ -1,0 +1,74 @@
+{
+  "title": "Worlds",
+  "subtitle": "A Game Master runs the world and calls on its characters to act.",
+  "create": "Create a world",
+  "createTitle": "New world",
+  "emptyTitle": "No worlds yet",
+  "emptyBody": "Gather lorebooks and characters into a world, and let a Game Master run it for you.",
+  "needCharacters": "A world needs at least one character besides the Game Master. Create characters first, then add them to the roster.",
+  "fields": {
+    "name": "World name",
+    "namePlaceholder": "The Ashen Crown",
+    "premise": "World premise",
+    "premisePlaceholder": "What kind of world is this? Setting, tone, factions, what is at stake...",
+    "scene": "Opening scene",
+    "scenePlaceholder": "Where does the story start? (optional)",
+    "rules": "Extra rules for the Game Master",
+    "rulesPlaceholder": "Anything the Game Master must keep in mind (optional)",
+    "replies": "Character replies per turn",
+    "repliesHint": "After the Game Master narrates, this many characters answer. It names who acts next in its reply; when it names nobody, they take turns.",
+    "roster": "Characters",
+    "rosterHint": "The Game Master is added automatically and does not count here.",
+    "lorebooks": "Lorebooks",
+    "lorebooksHint": "World canon: facts, factions and places the Game Master and characters can rely on."
+  },
+  "repliesOption": "{{count}}",
+  "noCharacters": "No characters yet",
+  "noLorebooks": "No lorebooks selected",
+  "submit": "Create world and open chat",
+  "submitting": "Creating the world…",
+  "gm": {
+    "name": "Game Master",
+    "description": "Runs the world and calls on characters to act.",
+    "shortDescription": "Game Master of {{name}}",
+    "definition": "You are the Game Master of the world \"{{name}}\".\n\nWorld premise:\n{{premise}}\n\nHow you run the world:\n- You are the narrator and referee: describe the scene, what the characters see and hear, how the world and its non-player characters react, and what happens next.\n- Never write the words, actions or decisions of the player's character or of the main characters of this world. Their players write them.\n- You may voice minor NPCs, the environment and the consequences of what the characters do.\n- In every reply, name the characters who should act next (at most {{replies}}); they answer right after you. Choose only characters who are present and have a reason to act.\n- Move the story forward: give hooks, consequences and surprises, and do not stall in descriptions.\n- Respect the lorebooks and everything already established in the chat; never contradict them.",
+    "extraRules": "\n\nExtra rules from the world's author:\n{{rules}}",
+    "unknownPremise": "The author did not describe the world in advance; reveal it as the story unfolds."
+  },
+  "chat": {
+    "world": "World: {{name}}",
+    "hint": "The Game Master narrates first, then up to {{count}} characters act."
+  },
+  "menu": {
+    "open": "Open chat",
+    "newChat": "New chat",
+    "delete": "Remove world",
+    "deleteTitle": "Remove {{name}}?",
+    "deleteBody": "The world leaves this list. Its group chat, Game Master and characters stay in your library.",
+    "replies": "Replies per turn",
+    "repliesValue": "Up to {{count}}"
+  },
+  "research": {
+    "open": "Create a character from the internet",
+    "title": "Generate a character from the internet",
+    "description": "LettuceAI searches Wikipedia and the web, collects the sources and hands them to the creator AI, which fills the character from those facts only.",
+    "topic": "Who or what to look up",
+    "topicPlaceholder": "Name, title, or a short description",
+    "context": "Add context (optional)",
+    "contextPlaceholder": "A work, universe, language, or the role you want in the world",
+    "run": "Search and generate",
+    "searching": "Searching the internet…",
+    "starting": "Starting the creator…",
+    "needTopic": "Enter a name or topic first",
+    "failed": "The search could not be completed",
+    "noSources": "Nothing was found. Try a more specific name or add context.",
+    "sources": "Sources found: {{count}}",
+    "prompt": "Create a character card from the research dossier below. Use ONLY facts stated in the sources; never invent facts. If the sources do not mention something (for example an unknown appearance detail), leave it out or write that it is unknown instead of guessing. Cite source numbers in the definition where it helps. Write the definition in {{language}}.\n\nYou can also create an opening scene that fits the character.\n\n{{dossier}}",
+    "creatorHint": "The creator opens next. Review its draft and apply it to save the character."
+  },
+  "errors": {
+    "createFailed": "The world could not be created",
+    "missingGm": "This world's Game Master is missing from the group"
+  },
+  "createCharacter": "Create a character"
+}

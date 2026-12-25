@@ -1,6 +1,7 @@
 export const destinations = {
   chats: "/",
   groups: "/groups",
+  worlds: "/worlds",
   discover: "/discover",
   library: "/library",
   settings: "/settings",

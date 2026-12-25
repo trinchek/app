@@ -11,7 +11,7 @@ import {
 import { useQuery } from "@tanstack/react-query";
 import { Outlet, rootRouteId, useLocation, useMatches, useNavigate, useRouteContext } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
-import { ArrowLeft, Compass, House, Library, MessageSquare, PanelLeft, Settings, Users } from "lucide-react";
+import { ArrowLeft, Compass, Globe2, House, Library, MessageSquare, PanelLeft, Settings, Users } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { appStatusQuery } from "@/api/app-status-query";
 import type { WindowEdge } from "@/api/window-controls";
@@ -75,6 +75,7 @@ export function AppShell() {
   const items: NavDestination<Destination>[] = [
     first,
     { id: "groups", label: t("navigation.groups"), icon: <Users data-tour-id="nav-groups" size={icon.lg} /> },
+    { id: "worlds", label: t("navigation.worlds"), icon: <Globe2 data-tour-id="nav-worlds" size={icon.lg} /> },
     { id: "discover", label: t("navigation.discover"), icon: <Compass data-tour-id="nav-discover" size={icon.lg} /> },
     { id: "library", label: t("navigation.library"), icon: <Library data-tour-id="nav-library" size={icon.lg} /> },
   ];

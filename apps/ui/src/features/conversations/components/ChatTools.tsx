@@ -3,9 +3,9 @@ import { useCallback, useEffect, type RefObject } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { useState } from "react";
 import { pickImages } from "@/entities/image-input";
-import { ArrowLeftRight, Dices, FileAudio, Image as ImageIcon, ListChecks, NotebookPen, Sparkles, User } from "lucide-react";
+import { ArrowLeftRight, Dices, FileAudio, Globe2, Image as ImageIcon, ListChecks, NotebookPen, Sparkles, User } from "lucide-react";
 import { useTranslation } from "react-i18next";
-import { icon, ListGroup, ListRowButton, Sheet, toast } from "@lettuceai/crisp";
+import { icon, ListGroup, ListRow, ListRowButton, Sheet, toast } from "@lettuceai/crisp";
 import type { ApiClient, ApiFailure } from "@/api/client";
 import type { ConversationSettingsView, FilePickKind, HelpMeReplyMode } from "@/api/generated/bindings";
 import { pickBackground, updateSettings, type ConversationServices } from "../data/actions";
@@ -32,6 +32,8 @@ export interface ChatToolsProps {
   swap: boolean;
   onSwap: (value: boolean) => void;
   onFailure: (error: unknown) => void;
+  /** The world this chat runs, when the Game Master leads its turns. */
+  world?: { name: string; repliesPerTurn: number } | null;
 }
 
 function fileName(uri: string): string {
@@ -43,8 +45,9 @@ function fileName(uri: string): string {
   }
 }
 
-export function ChatTools({ api, services, conversationId, settings, panel, setPanel, composer, swap, onSwap, onFailure }: ChatToolsProps) {
+export function ChatTools({ api, services, conversationId, settings, panel, setPanel, composer, swap, onSwap, onFailure, world = null }: ChatToolsProps) {
   const { t } = useTranslation("conversations");
+  const { t: worldT } = useTranslation("worlds");
   const [saving, setSaving] = useState(false);
   const helpEnabled = useQuery(helpMeReplyEnabledQuery(api)).data ?? true;
   const models = useQuery(modelsQuery(api));
@@ -125,6 +128,15 @@ export function ChatTools({ api, services, conversationId, settings, panel, setP
   return (
     <>
       <Sheet open={panel === "menu"} onClose={() => setPanel(null)} size="sm" title={t("tools.title")}>
+        {world && (
+          <ListGroup className="mb-3">
+            <ListRow
+              icon={<Globe2 size={icon.lg} />}
+              title={worldT("chat.world", { name: world.name })}
+              description={worldT("chat.hint", { count: world.repliesPerTurn })}
+            />
+          </ListGroup>
+        )}
         <ListGroup className="pb-1">
           {helpEnabled && <ListRowButton icon={<Sparkles size={icon.lg} />} title={t("tools.helpMeReply")} description={t("tools.helpMeReplyHint")} onClick={openHelp} />}
           <ListRowButton icon={<User size={icon.lg} />} title={t("tools.persona")} {...(personaHint ? { description: personaHint } : {})} onClick={() => setPanel("persona")} />

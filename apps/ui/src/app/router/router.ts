@@ -33,6 +33,7 @@ import {
   type LibraryFilter,
 } from "@/features/library";
 import { GroupsPage, CreateGroupPage, EditGroupPage } from "@/features/groups";
+import { WorldCreatePage, WorldsPage } from "@/features/worlds";
 import { HomePage } from "@/features/home";
 import { OnboardingPage } from "@/features/onboarding";
 import {
@@ -121,6 +122,16 @@ const editGroupRoute = createRoute({ getParentRoute: () => rootRoute, path: "/gr
     ...(["group", "members", "scene", "chat", "appearance"].includes(String(search.section)) ? { section: search.section as "group" | "members" | "scene" | "chat" | "appearance" } : {}),
     ...(search.preview === true || search.preview === "true" ? { preview: true as const } : {}),
   }), });
+const worldsRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: "/worlds",
+  component: WorldsPage,
+});
+const newWorldRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: "/worlds/new",
+  component: WorldCreatePage,
+});
 const discoverRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: "/discover",
@@ -564,6 +575,8 @@ const routeTree = rootRoute.addChildren([
   groupsRoute,
   newGroupRoute,
   editGroupRoute,
+  worldsRoute,
+  newWorldRoute,
   discoverRoute,
   libraryRoute,
   newLorebookRoute,

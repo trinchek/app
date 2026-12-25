@@ -355,10 +355,8 @@ fn parse_duckduckgo_results(html: &str) -> Vec<SearchHit> {
                 snippet: String::new(),
             });
         } else if attributes.contains("result__snippet") {
-            if let Some(last) = hits.last_mut() {
-                if last.snippet.is_empty() {
-                    last.snippet = html_clean(body);
-                }
+            if let Some(last) = hits.last_mut().filter(|last| last.snippet.is_empty()) {
+                last.snippet = html_clean(body);
             }
         }
     }
@@ -403,12 +401,13 @@ fn percent_decode(value: &str) -> String {
     let mut out = Vec::with_capacity(bytes.len());
     let mut index = 0;
     while index < bytes.len() {
-        if bytes[index] == b'%' && index + 2 < bytes.len() {
-            if let (Some(high), Some(low)) = (hex_value(bytes[index + 1]), hex_value(bytes[index + 2])) {
-                out.push(high * 16 + low);
-                index += 3;
-                continue;
-            }
+        if bytes[index] == b'%'
+            && index + 2 < bytes.len()
+            && let (Some(high), Some(low)) = (hex_value(bytes[index + 1]), hex_value(bytes[index + 2]))
+        {
+            out.push(high * 16 + low);
+            index += 3;
+            continue;
         }
         out.push(bytes[index]);
         index += 1;
@@ -451,12 +450,12 @@ fn decode_entities(text: &str) -> String {
             .nth(12)
             .map_or(after.len(), |(offset, _)| offset);
         let window = &after[..window_end];
-        if let Some(end) = window.find(';') {
-            if let Some(decoded) = entity_char(&after[1..end]) {
-                out.push(decoded);
-                rest = &after[end + 1..];
-                continue;
-            }
+        if let Some(end) = window.find(';')
+            && let Some(decoded) = entity_char(&after[1..end])
+        {
+            out.push(decoded);
+            rest = &after[end + 1..];
+            continue;
         }
         out.push('&');
         rest = &after[1..];
@@ -484,8 +483,8 @@ fn html_clean(fragment: &str) -> String {
 /// Extracts the readable text of a full HTML page, without scripts and chrome.
 fn extract_page_text(html: &str) -> String {
     let without_noise = page_noise_regex().replace_all(html, " ");
-    let without_comments = comment_regex().replace_all(&without_noise, " ");
-    let without_tags = strip_tags_regex().replace_all(&without_comments, " ");
+    let without_comments = comment_regex().replace_all(without_noise.as_ref(), " ");
+    let without_tags = strip_tags_regex().replace_all(without_comments.as_ref(), " ");
     let text = collapse_whitespace(&decode_entities(&without_tags));
     truncate_chars(&text, MAX_EXCERPT_CHARS)
 }

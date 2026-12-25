@@ -103,12 +103,12 @@ describe("primary navigation", () => {
     expect(screen.queryByRole("dialog")).toBeNull();
   }));
 
-  it.each(["/", "/groups", "/discover", "/library"])("puts mobile settings last in the title row on %s", async (path) => {
+  it.each(["/", "/groups", "/worlds", "/discover", "/library"])("puts mobile settings last in the title row on %s", async (path) => {
     const runtime = await renderShell({ calls: {
       appStatus: () => ({ status: "ok", data: { ...mockAppStatus, platform: "android", ui_state } }),
     } }, ui_state, path);
     const navigation = await screen.findByRole("navigation", { name: "Main navigation" });
-    expect(within(navigation).getAllByRole("button")).toHaveLength(5);
+    expect(within(navigation).getAllByRole("button")).toHaveLength(6);
     expect(within(navigation).queryByRole("button", { name: "Settings" })).toBeNull();
     const settings = screen.getByRole("button", { name: "Settings" });
     const header = settings.closest("header");

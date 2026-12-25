@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
-import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { useQuery, useQueryClient, type InfiniteData } from "@tanstack/react-query";
 import {
   useNavigate,
   useParams,
@@ -23,6 +23,7 @@ import { isApiFailure } from "@/api/client";
 import { pickImage } from "@/entities/image-input";
 import { queryKeys } from "@/api/query-keys";
 import type { ConversationSettingsPatch_Deserialize, MemoryItemView, RuntimeNoticeCode, TimelineMessage } from "@/api/generated/bindings";
+import { runWorldTurn, useWorlds } from "@/features/worlds";
 import { useClosingValue } from "@/shared/hooks/useClosingValue";
 import { FailureState } from "@/shared/ui/FailureState";
 import {
@@ -74,12 +75,13 @@ import {
   authorOf,
   characterParticipant,
   displayTextOf,
+  flattenPages,
   formatDateTime,
   textOf,
   userParticipant,
   type MediaItem,
 } from "./data/messages";
-import { candidatesQuery, dynamicMemoryEnabledQuery, memoryQuery, personasQuery, settingsQuery } from "./data/queries";
+import { candidatesQuery, dynamicMemoryEnabledQuery, memoryQuery, personasQuery, settingsQuery, type TimelinePage } from "./data/queries";
 import { characterQuery, libraryCastQuery, messageCountQuery } from "./data/settings-queries";
 import { useGeneration } from "./data/use-generation";
 import { useSearch } from "./data/use-search";
@@ -130,6 +132,7 @@ const crispKeys = [
 function ConversationScreen({ conversationId }: { conversationId: string }) {
   const { t, i18n } = useTranslation("conversations");
   const { t: common } = useTranslation("common");
+  const { t: worldT } = useTranslation("worlds");
   const api = useRouteContext({ from: "__root__", select: (context) => context.api });
   const queryClient = useQueryClient();
   const navigate = useNavigate();
@@ -164,6 +167,9 @@ function ConversationScreen({ conversationId }: { conversationId: string }) {
     enabled: latest?.role === "assistant" && latest.candidate_count > 1,
   });
   const { view, messages } = timeline;
+  const worlds = useWorlds();
+  const worldGroupId = view?.source.type === "group" ? view.source.group_id : null;
+  const world = worldGroupId ? (worlds.find((entry) => entry.groupId === worldGroupId) ?? null) : null;
   const settings = useQuery(settingsQuery(api, conversationId));
   const messageCount = useQuery(messageCountQuery(api, conversationId));
   const preferences = usePreferences();
@@ -219,6 +225,8 @@ function ConversationScreen({ conversationId }: { conversationId: string }) {
   const [regenerating, setRegenerating] = useState<{ message: TimelineMessage } | null>(null);
   const { shown: shownRegeneration, session: regenerationSession } = useClosingValue(regenerating);
   const [busy, setBusy] = useState(false);
+  const [worldTurn, setWorldTurn] = useState(false);
+  const worldAbortRef = useRef<AbortController | null>(null);
   const [modelRequired, setModelRequired] = useState(false);
   const [panel, setPanel] = useState<ToolPanel | null>(null);
   const [swap, setSwap] = useState(false);
@@ -352,7 +360,7 @@ function ConversationScreen({ conversationId }: { conversationId: string }) {
   const directorSelected = directorBehavior && selection?.behavior === directorBehavior ? selection.id : null;
   const barVisible = isGroup && speakers.length >= 2 && (look.participantsBarEnabled || directorBehavior !== null);
   const pendingTurn = Boolean(view?.pending_turn_id) && !meta.active;
-  const sending = meta.active || pendingTurn;
+  const sending = meta.active || pendingTurn || worldTurn;
   const background = settings.data?.background.asset?.url ?? null;
 
   const lastJump = useRef<string | null>(null);
@@ -494,8 +502,56 @@ function ConversationScreen({ conversationId }: { conversationId: string }) {
     setFollowRequest((current) => current + 1);
   };
 
+  const readTimelineMessages = useCallback((): TimelineMessage[] => {
+    const data = queryClient.getQueryData<InfiniteData<TimelinePage>>(queryKeys.conversations.messages(conversationId));
+    return data ? flattenPages(data.pages) : [];
+  }, [queryClient, conversationId]);
+  const stopAll = useCallback(() => {
+    worldAbortRef.current?.abort();
+    worldAbortRef.current = null;
+    setWorldTurn(false);
+    generation.stop(view?.pending_turn_id ?? null);
+  }, [generation, view?.pending_turn_id]);
+  useEffect(() => () => {
+    worldAbortRef.current?.abort();
+  }, []);
+  // One world turn through existing generation commands: user message, Game Master reply, then the characters it named.
+  const sendWorld = async (text: string) => {
+    if (!world) return false;
+    const controller = new AbortController();
+    worldAbortRef.current?.abort();
+    worldAbortRef.current = controller;
+    setWorldTurn(true);
+    try {
+      const accepted = await runWorldTurn(
+        {
+          store: generation.store,
+          participants,
+          world,
+          readMessages: readTimelineMessages,
+          addUser: (value) => run(() => addUserMessage(services, value)),
+          continueReply: (participantId) => generation.continueReply(swap, participantId),
+          signal: controller.signal,
+        },
+        text,
+      );
+      if (accepted) setModelRequired(false);
+      return accepted;
+    } catch (error) {
+      if (error instanceof Error && error.message === "gm_missing") toast.error(worldT("errors.missingGm"));
+      else fail(error);
+      return false;
+    } finally {
+      if (worldAbortRef.current === controller) {
+        worldAbortRef.current = null;
+        setWorldTurn(false);
+      }
+    }
+  };
   const send = async (text: string, attachments: ComposerAttachment[]) => {
     followLatest();
+    // Attachments need the regular send path; text-only messages in a world are led by its Game Master.
+    if (world && attachments.length === 0) return sendWorld(text);
     setPendingMedia(
       attachments.map((attachment) => ({
         id: attachment.id,
@@ -764,7 +820,7 @@ function ConversationScreen({ conversationId }: { conversationId: string }) {
       void generation.regenerate(lastMessage.id, swap);
     },
     continueReply,
-    stop: () => generation.stop(view?.pending_turn_id ?? null),
+    stop: stopAll,
     toggleSwap: () => setSwap((current) => !current),
     newChat: () =>
       void run(async () => {
@@ -934,7 +990,7 @@ function ConversationScreen({ conversationId }: { conversationId: string }) {
                     )
                   : undefined
               }
-              onStop={() => generation.stop(view.pending_turn_id)}
+              onStop={stopAll}
               topSlot={
                 inlineAuthorNote && settings.data ? (
                   <InlineAuthorNoteBar
@@ -1163,6 +1219,7 @@ function ConversationScreen({ conversationId }: { conversationId: string }) {
           services={services}
           conversationId={conversationId}
           settings={settings.data}
+          world={world ? { name: world.name, repliesPerTurn: world.repliesPerTurn } : null}
           panel={panel}
           setPanel={setPanel}
           composer={composer}
