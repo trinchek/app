@@ -1,2 +1,2 @@
 export { PromptPickerSheet } from "./PromptPickerSheet";
-export { promptsQuery } from "./queries";
+export { fallbackPromptId, promptDetailQuery, promptsQuery } from "./queries";

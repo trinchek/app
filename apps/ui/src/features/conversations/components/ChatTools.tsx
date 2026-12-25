@@ -3,7 +3,7 @@ import { useCallback, useEffect, type RefObject } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { useState } from "react";
 import { pickImages } from "@/entities/image-input";
-import { ArrowLeftRight, Dices, FileAudio, Image as ImageIcon, NotebookPen, Sparkles, User } from "lucide-react";
+import { ArrowLeftRight, Dices, FileAudio, Image as ImageIcon, ListChecks, NotebookPen, Sparkles, User } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { icon, ListGroup, ListRowButton, Sheet, toast } from "@lettuceai/crisp";
 import type { ApiClient, ApiFailure } from "@/api/client";
@@ -16,9 +16,10 @@ import { attachmentScopes } from "../data/attachment-scopes";
 import type { ComposerHandle } from "./ChatComposer";
 import { DiceSheet } from "./DiceSheet";
 import { HelpChoiceSheet, HelpResultSheet } from "./HelpReplySheets";
+import { PromptEntriesSheet } from "./PromptEntriesSheet";
 import { BackgroundSheet, NoteSheet } from "./ToolSheets";
 
-export type ToolPanel = "menu" | "persona" | "background" | "note" | "dice" | "helpChoice" | "helpResult";
+export type ToolPanel = "menu" | "persona" | "background" | "note" | "dice" | "promptEntries" | "helpChoice" | "helpResult";
 
 export interface ChatToolsProps {
   api: ApiClient;
@@ -137,6 +138,14 @@ export function ChatTools({ api, services, conversationId, settings, panel, setP
             onClick={() => setPanel("note")}
           />
           <ListRowButton icon={<Dices size={icon.lg} />} title={t("tools.dice")} description={t("tools.diceHint")} onClick={() => setPanel("dice")} />
+          {settings && settings.kind !== "group" && (
+            <ListRowButton
+              icon={<ListChecks size={icon.lg} />}
+              title={t("tools.promptEntries")}
+              description={t("tools.promptEntriesHint")}
+              onClick={() => setPanel("promptEntries")}
+            />
+          )}
           {settings?.kind !== "group" && (
             <ListRowButton
               icon={<ArrowLeftRight size={icon.lg} />}
@@ -190,6 +199,8 @@ export function ChatTools({ api, services, conversationId, settings, panel, setP
           setPanel(null);
         }}
       />
+
+      <PromptEntriesSheet api={api} settings={settings} open={panel === "promptEntries"} onClose={() => setPanel(null)} />
 
       <HelpChoiceSheet open={panel === "helpChoice"} onClose={() => setPanel(null)} onChoose={runHelp} />
 

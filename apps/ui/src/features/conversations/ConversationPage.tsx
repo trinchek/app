@@ -73,6 +73,7 @@ import {
 import {
   authorOf,
   characterParticipant,
+  displayTextOf,
   formatDateTime,
   textOf,
   userParticipant,
@@ -82,6 +83,7 @@ import { candidatesQuery, dynamicMemoryEnabledQuery, memoryQuery, personasQuery,
 import { characterQuery, libraryCastQuery, messageCountQuery } from "./data/settings-queries";
 import { useGeneration } from "./data/use-generation";
 import { useSearch } from "./data/use-search";
+import { useSpeechPlayback } from "./data/use-speech";
 import { useTimeline } from "./data/use-timeline";
 import { useInlineAuthorNote } from "./data/use-inline-author-note";
 import { WidgetContext, useStableActions, type WidgetActions, type WidgetPerson } from "./widgets/context";
@@ -200,6 +202,7 @@ function ConversationScreen({ conversationId }: { conversationId: string }) {
   const memoryOn = mode !== undefined && mode !== "disabled";
   const memory = useQuery({ ...memoryQuery(api, conversationId), enabled: memoryOn });
   const search = useSearch(api, conversationId);
+  const speech = useSpeechPlayback(api);
 
   const [menuId, setMenuId] = useState<string | null>(null);
   const [branching, setBranching] = useState<BranchTarget | null>(null);
@@ -650,6 +653,66 @@ function ConversationScreen({ conversationId }: { conversationId: string }) {
     [t, directorBehavior],
   );
   const directCharacterId = view?.source.type === "direct" ? view.source.character_id : null;
+  const speechCharacterId = useCallback(
+    (message: TimelineMessage): string | null => {
+      if (directCharacterId) return directCharacterId;
+      if (!isGroup) return null;
+      const author = participants.find((entry) => entry.id === message.author_participant_id);
+      return author?.role === "character" ? author.character_id : null;
+    },
+    [directCharacterId, isGroup, participants],
+  );
+  // The direct character's voice is already loaded with the chat; a group member's voice is checked when picked.
+  const speechReadyFor = (message: TimelineMessage): boolean => {
+    if (message.role !== "assistant") return false;
+    if (directCharacterId) return !!sceneCharacter.data?.draft.defaults?.voice;
+    return speechCharacterId(message) !== null;
+  };
+  const readAloud = useCallback(
+    async (message: TimelineMessage) => {
+      setMenuId(null);
+      if (speech.progress?.messageId === message.id) {
+        speech.stop();
+        return;
+      }
+      const characterId = speechCharacterId(message);
+      if (!characterId) return;
+      try {
+        const preference =
+          directCharacterId === characterId && sceneCharacter.data
+            ? sceneCharacter.data.draft.defaults?.voice
+            : (await api.call("characterGet", { character_id: characterId })).draft.defaults?.voice;
+        if (!preference) {
+          toast.error(t("speech.noVoice"));
+          return;
+        }
+        await speech.speak(message.id, displayTextOf(message, participants), preference);
+      } catch (error) {
+        if (!isApiFailure(error) || error.code !== "cancelled") toast.error(t("speech.failed"));
+      }
+    },
+    [api, directCharacterId, participants, sceneCharacter.data, speech, speechCharacterId, t],
+  );
+  // Autoplay: when the direct character has a voice and autoplay on, new replies are read as they finish.
+  const autoPlayFor = directCharacterId ? (sceneCharacter.data?.draft.defaults?.voice_autoplay ? (sceneCharacter.data.draft.defaults.voice ?? null) : null) : null;
+  const autoPlayed = useRef<string | null>(null);
+  const autoPlayReady = useRef(false);
+  useEffect(() => {
+    if (timeline.pending || timeline.windowed || messages.length === 0) return;
+    const last = messages[messages.length - 1]!;
+    const key = `${last.id}:${last.candidate_index ?? ""}`;
+    if (!autoPlayReady.current) {
+      autoPlayReady.current = true;
+      autoPlayed.current = key;
+      return;
+    }
+    if (autoPlayed.current === key || sending) return;
+    autoPlayed.current = key;
+    if (last.role !== "assistant" || !autoPlayFor) return;
+    void speech.speak(last.id, displayTextOf(last, participants), autoPlayFor).catch((error: unknown) => {
+      if (!isApiFailure(error) || error.code !== "cancelled") toast.error(t("speech.failed"));
+    });
+  }, [messages, participants, sending, timeline.pending, timeline.windowed, autoPlayFor, speech, t]);
   const menuAfter =
     shownMenu && !timeline.windowed
       ? messages.length - 1 - messages.findIndex((message) => message.id === shownMenu.id)
@@ -778,6 +841,7 @@ function ConversationScreen({ conversationId }: { conversationId: string }) {
       phone={phone}
       memory={memoryOn || companionPage ? { count: memory.data?.items.length ?? 0, busy: memoryBusy, ...(companionPage ? { label: t("companion.title") } : {}) } : null}
       search={search}
+      speech={speech.progress ? { speaking: speech.progress.speaking, onStop: speech.stop } : null}
       onBack={goHome}
       onOptions={openSettings}
       onMemory={openMemories}
@@ -971,6 +1035,9 @@ function ConversationScreen({ conversationId }: { conversationId: string }) {
                 shownMenu.id === messages[messages.length - 1]?.id
               }
               onCopy={() => void copy(shownMenu)}
+              onReadAloud={() => void readAloud(shownMenu)}
+              readAloudActive={speech.progress?.messageId === shownMenu.id}
+              readAloudReady={speechReadyFor(shownMenu)}
               onEdit={() => {
                 setMenuId(null);
                 setEditing(shownMenu);

@@ -421,7 +421,9 @@
     "uploadImage": "Upload image",
     "uploadImageHint": "Attach an image to your message",
     "uploadAudio": "Upload audio",
-    "uploadAudioHint": "Attach an audio clip to your message"
+    "uploadAudioHint": "Attach an audio clip to your message",
+    "promptEntries": "Prompt entries",
+    "promptEntriesHint": "Switch parts of the prompt on or off mid-chat"
   },
   "persona": {
     "title": "Persona",
@@ -1695,5 +1697,22 @@
     "time": {
       "awarenessOff": "Turn on time awareness in the chat settings to set the clock."
     }
+  },
+  "promptEntries": {
+    "title": "Prompt entries",
+    "scope": "Saved to {{name}}. Every chat that uses this prompt sees the change.",
+    "directOnly": "Prompt entries can be quick-toggled in one-on-one chats.",
+    "empty": "This prompt has no entries.",
+    "required": "Required",
+    "entryIncluded": "{{name}} included",
+    "unavailable": "This chat has no prompt to switch."
+  },
+  "speech": {
+    "readAloud": "Read aloud",
+    "stop": "Stop reading",
+    "loading": "Preparing voice…",
+    "noVoice": "This character has no voice yet. Assign one in Edit Character → Voice.",
+    "noVoiceHint": "Assign a voice to this character first",
+    "failed": "Couldn't read the message aloud"
   }
 }

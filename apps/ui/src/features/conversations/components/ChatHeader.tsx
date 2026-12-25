@@ -7,6 +7,7 @@ import {
   Loader2,
   Search as SearchIcon,
   SlidersHorizontal,
+  Volume2,
 } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { Avatar, AvatarGroup, Button, cn, icon, IconButton, Input, useOnSurface } from "@lettuceai/crisp";
@@ -21,6 +22,8 @@ export interface ChatHeaderProps {
   phone: boolean;
   memory: { count: number; busy: boolean; label?: string } | null;
   search: Search;
+  /** Shown while a reply is being read aloud: stop the voice, or show that the first sentence is loading. */
+  speech?: { speaking: boolean; onStop: () => void } | null;
   onBack: () => void;
   onOptions: () => void;
   onMemory: () => void;
@@ -33,6 +36,7 @@ export function ChatHeader({
   phone,
   memory,
   search,
+  speech = null,
   onBack,
   onOptions,
   onMemory,
@@ -149,6 +153,15 @@ export function ChatHeader({
             <span className="absolute right-0.5 top-0.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-accent px-1 text-2xs font-semibold leading-none text-on-accent">
               {memory.count}
             </span>
+          )}
+        </IconButton>
+      )}
+      {speech && (
+        <IconButton label={speech.speaking ? t("speech.stop") : t("speech.loading")} onClick={speech.onStop}>
+          {speech.speaking ? (
+            <Volume2 size={icon.lg} className="text-accent" />
+          ) : (
+            <Loader2 size={icon.lg} className="animate-spin text-accent" />
           )}
         </IconButton>
       )}

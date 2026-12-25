@@ -1,5 +1,5 @@
 import { useQuery } from "@tanstack/react-query";
-import { Copy, GitBranch, History, Image, Pencil, Pin, PinOff, RefreshCw, SlidersHorizontal, Trash2 } from "lucide-react";
+import { Copy, GitBranch, History, Image, Pencil, Pin, PinOff, RefreshCw, SlidersHorizontal, Square, Trash2, Volume2 } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { icon, ListGroup, ListRowButton, Skeleton } from "@lettuceai/crisp";
 import { object } from "@/entities/preferences";
@@ -29,6 +29,10 @@ export interface MessageMenuProps {
   busy: boolean;
   canRegenerate: boolean;
   onCopy: () => void;
+  /** Reads the message aloud with the speaker's voice; absent when the chat cannot speak. */
+  onReadAloud?: () => void;
+  readAloudActive?: boolean;
+  readAloudReady?: boolean;
   onEdit: () => void;
   onRegenerate: () => void;
   onRegenerateOptions: () => void;
@@ -101,7 +105,7 @@ export function MessageStats({ api, conversationId, message }: { api: ApiClient;
   );
 }
 
-export function MessageMenu({ api, conversationId, message, after, busy, canEdit, canRegenerate, onCopy, onEdit, onRegenerate, onRegenerateOptions, onPin, onRewind, onBranch, onBranchCharacter, onBranchGroup, groupBranch = false, onDelete, companion = false, companionTailOnly = false, groupCompanion = false, onCompanionEffect, onAudience, onPromptDetails, onSceneImage }: MessageMenuProps) {
+export function MessageMenu({ api, conversationId, message, after, busy, canEdit, canRegenerate, onCopy, onReadAloud, readAloudActive = false, readAloudReady = false, onEdit, onRegenerate, onRegenerateOptions, onPin, onRewind, onBranch, onBranchCharacter, onBranchGroup, groupBranch = false, onDelete, companion = false, companionTailOnly = false, groupCompanion = false, onCompanionEffect, onAudience, onPromptDetails, onSceneImage }: MessageMenuProps) {
   const { t } = useTranslation("conversations");
   const scene = message.role === "scene";
   return (
@@ -114,6 +118,16 @@ export function MessageMenu({ api, conversationId, message, after, busy, canEdit
       {message.role === "assistant" && <MessageSources key={message.id} api={api} conversationId={conversationId} messageId={message.id} />}
       <ListGroup>
         {!scene && <ListRowButton icon={<Copy size={icon.lg} />} title={t("menu.copy")} chevron={false} onClick={onCopy} />}
+        {message.role === "assistant" && onReadAloud && (
+          <ListRowButton
+            icon={readAloudActive ? <Square size={icon.lg} /> : <Volume2 size={icon.lg} />}
+            title={t(readAloudActive ? "speech.stop" : "speech.readAloud")}
+            {...(readAloudActive || readAloudReady ? {} : { description: t("speech.noVoiceHint") })}
+            chevron={false}
+            disabled={!readAloudActive && !readAloudReady}
+            onClick={onReadAloud}
+          />
+        )}
         {onSceneImage && <ListRowButton icon={<Image size={icon.lg} />} title={t(mediaOf(message).some((item) => item.kind === "image") ? "sceneImage.regenerate" : "sceneImage.title")} description={busy ? t("menu.regenerateBusy") : t("sceneImage.hint")} disabled={busy} onClick={onSceneImage} />}
         {(canEdit || companionTailOnly) && (
           <ListRowButton
