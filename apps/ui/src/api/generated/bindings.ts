@@ -436,6 +436,7 @@ export const commands = {
 	ollamaModelsList: (request: OllamaModelsRequest) => typedError<OllamaModelList, ApiError_Serialize>(__TAURI_INVOKE("ollama_models_list", { request })),
 	ollamaModelDelete: (request: OllamaModelDeleteRequest) => typedError<null, ApiError_Serialize>(__TAURI_INVOKE("ollama_model_delete", { request })),
 	ollamaPull: (request: OllamaPullRequest) => typedError<JobAccepted, ApiError_Serialize>(__TAURI_INVOKE("ollama_pull", { request })),
+	webResearch: (request: WebResearchRequest) => typedError<WebResearchResult, ApiError_Serialize>(__TAURI_INVOKE("web_research", { request })),
 };
 
 /** Events */
@@ -10575,6 +10576,34 @@ export type VoiceDesignPreviewView_Serialize = {
 	generated_voice_id: string,
 	audio: AssetRef_Serialize,
 	duration_secs: number | null,
+};
+
+/**  A web research request: finds internet sources about a character, person or topic. */
+export type WebResearchRequest = {
+	/**  The character, person, place or topic to look up. */
+	query: string,
+	/**  Extra context that narrows the search, such as a franchise or a work. */
+	context: string | null,
+	/**  Preferred Wikipedia language code; English is used when absent or invalid. */
+	language: string | null,
+};
+
+/**  The research dossier: a ready-to-read Markdown digest with its sources. */
+export type WebResearchResult = {
+	query: string,
+	/**  Markdown text listing every source with its facts and link. */
+	dossier: string,
+	sources: WebResearchSource[],
+};
+
+/**  One internet source collected for a research request. */
+export type WebResearchSource = {
+	title: string,
+	url: string,
+	/**  Short description of the page from the search result. */
+	snippet: string,
+	/**  Readable page text trimmed for the model; empty when the page could not be read. */
+	excerpt: string,
 };
 
 export type WhisperCacheCleared = {
